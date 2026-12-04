@@ -1,4 +1,4 @@
-export type SessionTab = {id:number;url:string;title:string;sleeping?:true};
+export type SessionTab = {id:number;url:string;title:string;favicon?:string;sleeping?:true};
 export type ClosedTab = {tab:SessionTab;index:number};
 export type BrowserSession = {tabs:SessionTab[];current:number;closed:ClosedTab[];next:number};
 export type SessionStorage = Pick<Storage,'getItem'|'setItem'>;
@@ -35,7 +35,11 @@ function clean(value:unknown):SessionTab|null {
     const t=o.title.slice(0,MAX_TITLE).replace(/[\x00-\x1f\x7f]/g,' ').trim();
     if(t)title=t;
   }
-  return {id,url,title:title||'New tab',...(url&&o.sleeping===true?{sleeping:true as const}:{})};
+  let favicon:string|undefined;
+  if(typeof o.favicon==='string'&&o.favicon.length<=2048){
+    try{const icon=new URL(o.favicon);if(['http:','https:'].includes(icon.protocol)&&icon.hostname&&!icon.username&&!icon.password)favicon=icon.href;}catch{}
+  }
+  return {id,url,title:title||'New tab',...(favicon?{favicon}:{}),...(url&&o.sleeping===true?{sleeping:true as const}:{})};
 }
 export function nextTabId(tabs:SessionTab[], candidate=1):number {
   let next=number(candidate,1,MAX_ID)??1;

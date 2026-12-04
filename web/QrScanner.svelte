@@ -112,11 +112,11 @@
  p{margin:0 0 12px;color:var(--muted);font-size:12px}
  svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
  button,.file{position:relative;display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 10px;border:0;border-radius:6px;background:var(--raised);color:var(--ink);font-size:12px;cursor:pointer}
- button:not(:disabled):hover,.file:hover{background:#45484d}
+ button:not(:disabled):hover,.file:hover{background:color-mix(in srgb,var(--raised) 82%,#fff)}
  .close{width:28px;height:28px;padding:0;background:transparent}
  .file input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
  .file:focus-within{outline:1px solid var(--accent);outline-offset:2px}
- .preview{display:grid;justify-items:center;margin-bottom:12px;background:#17191b;border-radius:8px;overflow:hidden}
+ .preview{display:grid;justify-items:center;margin-bottom:12px;background:var(--field);border-radius:8px;overflow:hidden}
  .image-frame{position:relative;max-width:100%;width:fit-content;line-height:0;cursor:crosshair;touch-action:none;user-select:none}
  img{display:block;max-width:100%;max-height:min(44vh,360px);width:auto;height:auto}
  .selection{position:absolute;pointer-events:none;border:2px solid white;box-shadow:0 0 0 1px black inset}

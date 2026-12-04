@@ -49,23 +49,18 @@
 </div>
 </div>
 <style>
- .about-panel{background:#202123;border-radius:11px;margin:7px 0 12px;padding-bottom:23px}
- .about-info{display:flex;flex-direction:column;align-items:center;padding:29px 8px 17px;gap:22px}
+ .about-panel{background:var(--settings-card-soft,rgb(255 255 255/.035));border-radius:var(--settings-radius-card,12px);margin:0 0 12px;padding-bottom:23px}
+ .about-info{display:flex;flex-direction:column;align-items:center;padding:29px 8px 17px;gap:16px}
  .drift-mark{width:76px;height:76px;object-fit:contain;display:block}
  .identity{display:flex;gap:9px;align-items:center;justify-content:center}
- h1{margin:0;color:var(--settings-ink);font-size:23px;font-weight:650;letter-spacing:-.035em}
- .version{color:var(--settings-muted);font:11px/1.3 ui-monospace,monospace;padding:3px 6px;border-radius:5px;background:var(--settings-selected)}
+ h1{margin:0;color:var(--settings-ink);font-size:21px;font-weight:650;letter-spacing:-.025em}
+ .version{color:var(--settings-muted);font:11px/1.3 ui-monospace,monospace;padding:3px 6px;border-radius:6px;background:rgba(255 255 255/.06)}
  .about-updates{display:flex;align-items:center;flex-direction:column;gap:10px;padding:0 8px;text-align:center}
- small{font-size:12px;color:var(--settings-muted);line-height:1.4}
- button{display:inline-flex;align-items:center;gap:7px;min-height:33px;padding:0 12px;border:0;border-radius:8px;background:var(--settings-selected);color:var(--settings-ink);white-space:nowrap;font-size:12px;cursor:pointer}
- button svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
- button:hover:not(:disabled){background:var(--settings-hover)}
- button:focus-visible{outline:1px solid var(--settings-focus);outline-offset:2px}
+ small{font-size:12.5px;color:var(--settings-muted);line-height:1.4}
+ button{display:inline-flex;align-items:center;gap:8px;height:var(--settings-control-height,34px);padding:0 12px;border:0;border-radius:var(--settings-radius-control,8px);background:rgba(255 255 255/.06);color:var(--settings-ink);white-space:nowrap;font:inherit;font-size:13px;cursor:pointer;transition:background-color var(--ui-motion,130ms ease-out)}
+ button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ button:hover:not(:disabled){background:rgba(255 255 255/.1)}
+ button:focus-visible{outline:2px solid var(--settings-focus);outline-offset:2px}
  button:disabled{opacity:.6;cursor:default}
- .about-panel{background:var(--settings-side);border-radius:9px}
- .about-info{gap:16px}
- h1{font-size:21px;letter-spacing:-.025em}
- button{border-radius:6px;transition:background-color var(--ui-motion,130ms ease-out)}
- button:hover:not(:disabled){background:#42454a}
-
+ @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>

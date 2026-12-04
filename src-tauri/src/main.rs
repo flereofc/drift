@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use std::{collections::HashMap, sync::Mutex};
-use tauri::{AppHandle, Manager, LogicalPosition, LogicalSize, Position, Rect, Size, State, Webview, WebviewUrl};
-use tauri::webview::{NewWindowResponse, WebviewBuilder};
+use tauri::{AppHandle, Emitter, Manager, LogicalPosition, LogicalSize, Position, Rect, Size, State, Webview, WebviewUrl};
+use tauri::webview::{NewWindowResponse, PageLoadEvent, WebviewBuilder};
 use url::Url;
 mod bookmarks;
 mod downloads;
@@ -11,6 +11,14 @@ mod page_tools;
 
 #[derive(Default)]
 struct PageTitle(Mutex<HashMap<String,String>>);
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all="camelCase")]
+struct PageLoadState {tab_id:u32,url:String,loading:bool}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all="camelCase")]
+struct PageFavicon {tab_id:u32,page_url:String,icon_url:String}
 
 #[derive(Default)]
 struct ActivePage(Mutex<Option<String>>);
@@ -141,6 +149,56 @@ fn web_url(url: &Url) -> bool {
         && !((matches!(host.as_str(), "localhost" | "127.0.0.1" | "[::1]")) && url.port()==Some(1420))
 }
 
+#[cfg(windows)]
+fn watch_favicon(page:&Webview,tab_id:u32)->tauri::Result<()> {
+    use webview2_com::{FaviconChangedEventHandler,Microsoft::Web::WebView2::Win32::*};
+    use windows_core::Interface;
+    let app=page.app_handle().clone();
+    page.with_webview(move |platform| unsafe {
+        let Ok(core)=platform.controller().CoreWebView2() else { return; };
+        let Ok(core)=core.cast::<ICoreWebView2_15>() else { return; };
+        let handler=FaviconChangedEventHandler::create(Box::new(move |sender,_| {
+            let Some(sender)=sender else { return Ok(()); };
+            let Ok(sender)=sender.cast::<ICoreWebView2_15>() else { return Ok(()); };
+            let mut source=Default::default();
+            if sender.Source(&mut source).is_err(){return Ok(());}
+            let page_url=webview2_com::take_pwstr(source);
+            let Ok(page_url)=Url::parse(&page_url) else { return Ok(()); };
+            if !web_url(&page_url){return Ok(());}
+            let mut favicon=Default::default();
+            if sender.FaviconUri(&mut favicon).is_err(){return Ok(());}
+            let icon_url=webview2_com::take_pwstr(favicon);
+            let Ok(icon_url)=Url::parse(&icon_url) else { return Ok(()); };
+            if !web_url(&icon_url){return Ok(());}
+            let _=app.emit("page-favicon",PageFavicon{tab_id,page_url:page_url.to_string(),icon_url:icon_url.to_string()});
+            Ok(())
+        }));
+        let _=core.add_FaviconChanged(&handler,&mut 0);
+    })
+}
+
+#[cfg(windows)]
+fn watch_dom_content_loaded(page:&Webview,tab_id:u32)->tauri::Result<()> {
+    use webview2_com::{DOMContentLoadedEventHandler,Microsoft::Web::WebView2::Win32::*};
+    use windows_core::Interface;
+    let app=page.app_handle().clone();
+    page.with_webview(move |platform| unsafe {
+        let Ok(core)=platform.controller().CoreWebView2() else { return; };
+        let Ok(core)=core.cast::<ICoreWebView2_2>() else { return; };
+        let handler=DOMContentLoadedEventHandler::create(Box::new(move |sender,_| {
+            let Some(sender)=sender else { return Ok(()); };
+            let mut source=Default::default();
+            if sender.Source(&mut source).is_err(){return Ok(());}
+            let url=webview2_com::take_pwstr(source);
+            let Ok(url)=Url::parse(&url) else { return Ok(()); };
+            if !web_url(&url){return Ok(());}
+            let _=app.emit("page-load-state",PageLoadState{tab_id,url:url.to_string(),loading:false});
+            Ok(())
+        }));
+        let _=core.add_DOMContentLoaded(&handler,&mut 0);
+    })
+}
+
 fn destination(input:&str) -> Result<Url,String> {
     let s=input.trim();
     if s.is_empty() || s.len()>8192 {return Err("Enter an address or search terms.".into());}
@@ -265,6 +323,12 @@ fn create_or_show(app:&AppHandle,id:u32,addr:&str,navigate:bool,b:Rect,clip:Opti
         .data_directory(data)
         .disable_drag_drop_handler()
         .on_navigation(web_url)
+        .on_page_load(|page,payload| {
+            let Some(tab_id)=page.label().strip_prefix("untrusted-page-").and_then(|id|id.parse().ok()) else { return; };
+            if matches!(payload.event(),PageLoadEvent::Started){
+                let _=page.app_handle().emit("page-load-state",PageLoadState{tab_id,url:payload.url().as_str().to_owned(),loading:true});
+            }
+        })
         .on_new_window(|_,_| NewWindowResponse::Deny)
         .on_document_title_changed(|page,title| {
             if let Ok(mut titles)=page.state::<PageTitle>().0.lock(){
@@ -273,7 +337,7 @@ fn create_or_show(app:&AppHandle,id:u32,addr:&str,navigate:bool,b:Rect,clip:Opti
         });
     let page=chrome.add_child(settings,b.position,b.size).map_err(err)?;
     #[cfg(windows)]
-    { watch_fullscreen(&page).map_err(err)?; watch_shortcuts(&page,id).map_err(err)?; downloads::watch_downloads(&page).map_err(err)?; page_clip(&page,clip).map_err(err)?; }
+    { watch_fullscreen(&page).map_err(err)?; watch_shortcuts(&page,id).map_err(err)?; watch_favicon(&page,id).map_err(err)?; watch_dom_content_loaded(&page,id).map_err(err)?; downloads::watch_downloads(&page).map_err(err)?; page_clip(&page,clip).map_err(err)?; }
     Ok(())
 }
 
